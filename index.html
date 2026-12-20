@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Кабинет клиента — Заявка З-2024-0417</title>
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    /* ---------- Дизайн-токены ---------- */
+    :root {
+      --bg: #f5f6f8;
+      --card: #ffffff;
+      --text: #1c2330;
+      --muted: #6b7480;
+      --line: #e3e7ee;
+      --accent: #2563eb;
+      --accent-soft: #e8f0fe;
+      --ok: #16a34a;
+      --ok-soft: #e7f6ec;
+      --warn: #b45309;
+      --warn-soft: #fef3e2;
+      --danger: #b91c1c;
+      --danger-soft: #fdeaea;
+      --radius: 12px;
+      --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+      font-size: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
+
+    /* ---------- Демо-панель ---------- */
+    .demo-bar {
+      background: #111827;
+      color: #e5e7eb;
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .demo-bar .label { font-size: 13px; color: #9ca3af; margin-right: 4px; }
+    .demo-bar button {
+      background: #1f2937;
+      color: #e5e7eb;
+      border: 1px solid #374151;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .demo-bar button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .demo-bar button:hover:not(.active) { background: #273244; }
+
+    /* ---------- Карточки ---------- */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 18px; }
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; }
+
+    /* ---------- Шапка заявки ---------- */
+    .req-head { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-start; }
+    .req-number { font-size: 22px; font-weight: 700; letter-spacing: -.2px; }
+    .req-date { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    /* ---------- Статус-бейдж ---------- */
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; white-space: nowrap;
+    }
+    .badge .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .badge.blue { background: var(--accent-soft); color: var(--accent); }
+    .badge.green { background: var(--ok-soft); color: var(--ok); }
+    .badge.amber { background: var(--warn-soft); color: var(--warn); }
+    .badge.gray { background: #eef1f5; color: #475467; }
+
+    /* ---------- Баннер действия ---------- */
+    .banner {
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex; gap: 12px; align-items: flex-start;
+      border: 1px solid transparent;
+    }
+    .banner.amber { background: var(--warn-soft); border-color: #f5d9a8; color: #7c4a03; }
+    .banner.blue { background: var(--accent-soft); border-color: #c7d9fb; color: #1e40af; }
+    .banner.green { background: var(--ok-soft); border-color: #bfe6cb; color: #14532d; }
+    .banner .ico { font-size: 18px; line-height: 1.2; }
+    .banner strong { display: block; margin-bottom: 2px; }
+
+    /* ---------- Прогресс обработки ---------- */
+    .steps { display: flex; gap: 0; margin-top: 8px; flex-wrap: wrap; }
+    .step { flex: 1 1 140px; min-width: 120px; position: relative; padding-top: 22px; }
+    .step::before {
+      content: ""; position: absolute; top: 7px; left: 0; right: 0; height: 2px; background: var(--line);
+    }
+    .step:first-child::before { left: 0; }
+    .step:last-child::before { right: 0; }
+    .step .marker {
+      position: absolute; top: 0; left: 0; width: 16px; height: 16px; border-radius: 50%;
+      background: #fff; border: 2px solid var(--line); z-index: 1;
+    }
+    .step.done .marker { background: var(--ok); border-color: var(--ok); }
+    .step.done::before { background: var(--ok); }
+    .step.current .marker { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+    .step .title { font-size: 13px; font-weight: 600; }
+    .step.done .title { color: var(--ok); }
+    .step.current .title { color: var(--accent); }
+    .step .desc { font-size: 12px; color: var(--muted); }
+
+    /* ---------- Сетка реквизитов ---------- */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .kv { display: grid; grid-template-columns: 140px 1fr; gap: 4px 12px; font-size: 14px; }
+    .kv dt { color: var(--muted); }
+    .kv dd { margin: 0; }
+
+    /* ---------- Таблица позиций ---------- */
+    .pos-table { width: 100%; border-collapse: collapse; }
+    .pos-table th {
+      text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .3px;
+      color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line);
+    }
+    .pos-table td { padding: 12px 10px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 14px; }
+    .pos-table tr:last-child td { border-bottom: none; }
+    .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .client-name { font-weight: 600; }
+    .supplier-name { color: var(--text); }
+    .article { font-size: 12px; color: var(--muted); }
+    .ship-term { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+    /* Необработанная позиция — визуально отличается, не выглядит бесплатной */
+    .row-pending { background: #fafbfc; }
+    .pending-tag {
+      display: inline-block; background: var(--warn-soft); color: var(--warn);
+      border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: 600;
+    }
+    .pending-dash { color: var(--muted); }
+
+    /* ---------- Итог ---------- */
+    .total-box {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+      gap: 8px; padding-top: 12px; border-top: 2px solid var(--line); margin-top: 8px;
+    }
+    .total-label { font-size: 15px; color: var(--muted); }
+    .total-value { font-size: 26px; font-weight: 800; letter-spacing: -.5px; }
+    .total-note { font-size: 13px; color: var(--warn); margin-top: 6px; }
+
+    /* ---------- Кнопки ---------- */
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      border-radius: 10px; padding: 10px 16px; font-size: 14px; font-weight: 600;
+      border: 1px solid transparent; cursor: pointer; text-decoration: none;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-primary[disabled], .btn-primary.disabled { background: #c7d2fe; cursor: not-allowed; pointer-events: none; }
+    .btn-ghost { background: #fff; border-color: var(--line); color: var(--text); }
+    .btn-ghost:hover { background: #f8fafc; }
+
+    /* ---------- Адаптив ---------- */
+    @media (max-width: 760px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .kv { grid-template-columns: 1fr; }
+      .kv dt { margin-top: 8px; }
+      /* Таблица превращается в карточки */
+      .pos-table thead { display: none; }
+      .pos-table, .pos-table tbody, .pos-table tr, .pos-table td { display: block; width: 100%; }
+      .pos-table tr { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; padding: 8px 4px; }
+      .pos-table td { border: none; padding: 6px 10px; }
+      .pos-table td[data-label]::before {
+        content: attr(data-label) ": ";
+        color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .3px;
+      }
+      .num { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+<div id="app" class="wrap">
+
+  <!-- ================= ДЕМО-ПАНЕЛЬ ================= -->
+  <div class="demo-bar">
+    <span class="label">ДЕМО-СОСТОЯНИЕ:</span>
+    <button v-for="s in demoStates" :key="s.key"
+      :class="{ active: demoKey === s.key }"
+      @click="applyDemo(s.key)">
+      {{ s.label }}
+    </button>
+  </div>
+
+  <!-- ================= ШАПКА ЗАЯВКИ ================= -->
+  <div class="card">
+    <div class="req-head">
+      <div>
+        <div class="req-number">Заявка № {{ app.requestNumber }}</div>
+        <div class="req-date">от {{ formatDate(app.requestDate) }}</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <span class="badge" :class="statusMeta.badgeClass">
+          <span class="dot"></span>{{ statusMeta.label }}
+        </span>
+        <span class="badge" :class="paymentMeta.badgeClass">
+          <span class="dot"></span>{{ paymentMeta.label }}
+        </span>
+      </div>
+    </div>
+
+    <div class="banner" :class="statusMeta.bannerClass" style="margin-top:14px;">
+      <div class="ico">{{ statusMeta.icon }}</div>
+      <div>
+        <strong>{{ statusMeta.headline }}</strong>
+        <div class="small">{{ statusMeta.detail }}</div>
+      </div>
+    </div>
+
+    <div class="steps">
+      <div v-for="(step, i) in steps" :key="step.key"
+        class="step"
+        :class="{ done: step.state === 'done', current: step.state === 'current' }">
+        <span class="marker"></span>
+        <div class="title">{{ step.title }}</div>
+        <div class="desc">{{ step.desc }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= РЕКВИЗИТЫ ================= -->
+  <div class="grid-2">
+    <div class="card">
+      <h2>Покупатель</h2>
+      <dl class="kv">
+        <dt>Организация</dt><dd>{{ app.buyer.name }}</dd>
+        <dt>ИНН / КПП</dt><dd>{{ app.buyer.inn }} / {{ app.buyer.kpp }}</dd>
+        <dt>ОГРН</dt><dd>{{ app.buyer.ogrn }}</dd>
+        <dt>Адрес</dt><dd>{{ app.buyer.address }}</dd>
+        <dt>Контакт</dt><dd>{{ app.buyer.contactPerson }}</dd>
+        <dt>Телефон</dt><dd>{{ app.buyer.phone }}</dd>
+        <dt>E-mail</dt><dd>{{ app.buyer.email }}</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h2>Плательщик</h2>
+      <dl class="kv">
+        <dt>Организация</dt><dd>{{ app.payer.name }}</dd>
+        <dt>ИНН / КПП</dt><dd>{{ app.payer.inn }} / {{ app.payer.kpp }}</dd>
+        <dt>Банк</dt><dd>{{ app.payer.bank }}</dd>
+        <dt>БИК</dt><dd>{{ app.payer.bik }}</dd>
+        <dt>Р/с</dt><dd>{{ app.payer.account }}</dd>
+        <dt>К/с</dt><dd>{{ app.payer.corrAccount }}</dd>
+        <dt>Менеджер</dt><dd>{{ app.manager.name }}, {{ app.manager.phone }}</dd>
+      </dl>
+    </div>
+  </div>
+
+  <!-- ================= ТОВАРНЫЕ ПОЗИЦИИ ================= -->
+  <div class="card">
+    <h2>Позиции заявки</h2>
+    <div class="small muted" style="margin-bottom:8px;">
+      Показано {{ positions.length }} позиций.
+      <template v-if="pendingCount > 0">
+        Оценено {{ positions.length - pendingCount }} из {{ positions.length }} —
+        одна позиция ещё подбирается.
+      </template>
+    </div>
+
+    <table class="pos-table">
+      <thead>
+        <tr>
+          <th style="width:36px;">№</th>
+          <th>Позиция покупателя → предложение поставщика</th>
+          <th class="num">Кол-во</th>
+          <th class="num">Цена</th>
+          <th class="num">Сумма</th>
+          <th>Отгрузка</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="p in positions" :key="p.position_id" :class="{ 'row-pending': p.isPending }">
+          <td data-label="№">{{ p.position_id }}</td>
+
+          <td data-label="Позиция">
+            <div class="client-name">{{ p.client_name }}</div>
+            <template v-if="!p.isPending">
+              <div class="small muted" style="margin:2px 0;">→ предложено:</div>
+              <div class="supplier-name">{{ p.offered }}</div>
+              <div class="article">
+                {{ p.supplier_name }} · арт. {{ p.supplier_article }}
+              </div>
+            </template>
+            <template v-else>
+              <div style="margin-top:6px;">
+                <span class="pending-tag">Ожидает подбора</span>
+              </div>
+              <div class="small muted" style="margin-top:4px;">
+                Менеджер подбирает товар у поставщиков. Цена и срок появятся после подтверждения.
+              </div>
+            </template>
+          </td>
+
+          <td class="num" data-label="Кол-во">
+            {{ p.quantity }} {{ p.unit }}
+          </td>
+
+          <td class="num" data-label="Цена">
+            <template v-if="!p.isPending">{{ formatMoney(p.unit_price) }}</template>
+            <span v-else class="pending-dash">—</span>
+          </td>
+
+          <td class="num" data-label="Сумма">
+            <template v-if="!p.isPending">{{ formatMoney(p.quantity * p.unit_price) }}</template>
+            <span v-else class="pending-dash">—</span>
+          </td>
+
+          <td data-label="Отгрузка">
+            <template v-if="!p.isPending && p.shipment_term">
+              <span class="ship-term">через {{ p.shipment_term }} дн.</span>
+            </template>
+            <span v-else class="pending-dash">—</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Итог -->
+    <div class="total-box">
+      <div>
+        <div class="total-label">
+          Итог по оценённым позициям
+          <template v-if="pendingCount > 0">
+            ({{ positions.length - pendingCount }} из {{ positions.length }})
+          </template>
+        </div>
+        <div v-if="pendingCount > 0" class="total-note">
+          Предварительно: после подбора оставшейся позиции итог может измениться.
+        </div>
+      </div>
+      <div class="total-value">{{ formatMoney(total) }}</div>
+    </div>
+
+    <div style="margin-top:16px; display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
+      <!-- Кнопка вызывает генерацию PDF из данных заявки (jsPDF) -->
+      <button v-if="canDownloadInvoice"
+        class="btn btn-primary"
+        :disabled="pdfBusy"
+        @click="downloadInvoice">
+        {{ pdfBusy ? 'Формируем PDF…' : '⬇ Скачать счёт (PDF)' }}
+      </button>
+      <button v-else class="btn btn-primary disabled" disabled
+        title="Счёт появится, когда все позиции будут оценены">
+        ⬇ Скачать счёт (PDF)
+      </button>
+
+      <span v-if="!canDownloadInvoice" class="small muted">
+        Счёт будет доступен, когда менеджер оценит все позиции.
+      </span>
+      <span v-else class="small muted">
+        Счёт формируется по данным текущей заявки.
+      </span>
+    </div>
+  </div>
+
+  <!-- ================= ЧТО ДАЛЬШЕ ================= -->
+  <div class="card">
+    <h2>Что делать дальше</h2>
+    <ul style="margin:0; padding-left:20px;">
+      <li v-if="state === 'in_progress'">
+        Ничего делать не нужно — мы подбираем товары и скоро пришлём предложение.
+        Оставшуюся позицию уточняем у поставщика.
+      </li>
+      <li v-if="state === 'clarification'">
+        Ответьте менеджеру {{ app.manager.name }} ({{ app.manager.phone }}) по вопросу в баннере выше.
+      </li>
+      <li v-if="state === 'offer_ready'">
+        Проверьте позиции и скачайте счёт. После оплаты заявка перейдёт в статус «Оплачено».
+      </li>
+      <li v-if="state === 'closed'">
+        Заявка закрыта. Счёт оплачен. Спасибо за заказ!
+      </li>
+    </ul>
+  </div>
+
+</div>
+
+<script>
+/* =========================================================================
+  ЛОГИКА ПРИЛОЖЕНИЯ
+  Vue 3 Composition API через глобальный объект Vue.
+  -------------------------------------------------------------------------
+  1) Загружаем один JSON: data/data.json (реквизиты + позиции).
+  2) Держим состояние демо (state, payment) — переключается панелью.
+  3) computed-свойства считают итог, количество необработанных,
+    доступность счёта и метаданные статусов.
+  4) В сценариях offer_ready / paid 10-я позиция «дозаполняется»
+    (цена, срок) — чтобы итог и доступность счёта были консистентны
+    с бейджем «Предложение готово».
+  5) Кнопка счёта генерирует векторный PDF по данным заявки через jsPDF
+    (кириллица — шрифт PT Sans, подключается с CDN при первом клике).
+  ========================================================================= */
+
+const { createApp, ref, computed, onMounted } = Vue;
+
+createApp({
+  setup() {
+    /* ---------- Реактивные данные ---------- */
+    const app = ref({
+      requestNumber: '', requestDate: '',
+      buyer: {}, payer: {}, manager: {}, invoiceFile: ''
+    });
+    const positions = ref([]);
+
+    /* Демо-состояние. В реальном приложении приходит с бэкенда. */
+    const state = ref('in_progress');          // received | in_progress | clarification | offer_ready | closed
+    const paymentState = ref('not_required');  // not_required | awaiting_payment | paid
+    const demoKey = ref('in_progress');
+    const pdfBusy = ref(false);                // блокировка кнопки на время генерации
+
+    /* ---------- Сценарии для демо-панели ---------- */
+    const demoStates = [
+      { key: 'in_progress',   label: 'В обработке (9 из 10)' },
+      { key: 'clarification', label: 'Нужно уточнение' },
+      { key: 'offer_ready',   label: 'Предложение готово' },
+      { key: 'paid',          label: 'Оплачено' },
+    ];
+
+    /* Данные для 10-й позиции, когда она «подобрана» (сценарии offer_ready / paid). */
+    const RESOLVED_POSITION_10 = {
+      offered: 'Кислород технический, баллон 40 л, 150 атм',
+      supplier_name: 'ГазТех',
+      supplier_article: 'ГТ-О2-40',
+      unit_price: 450,
+      shipment_term: 14,
+    };
+
+    /* Переключение демо-сценария. */
+    function applyDemo(key) {
+      demoKey.value = key;
+
+      const p10 = positions.value.find(p => p.position_id === 10);
+      const resolved = key === 'offer_ready' || key === 'paid';
+
+      if (p10) {
+        if (resolved) {
+          p10.offered = RESOLVED_POSITION_10.offered;
+          p10.supplier_name = RESOLVED_POSITION_10.supplier_name;
+          p10.supplier_article = RESOLVED_POSITION_10.supplier_article;
+          p10.unit_price = RESOLVED_POSITION_10.unit_price;
+          p10.shipment_term = RESOLVED_POSITION_10.shipment_term;
+          p10.isPending = false;
+        } else {
+          p10.offered = '';
+          p10.supplier_name = 'ГазТех';
+          p10.supplier_article = 'ГТ-О2-40';
+          p10.unit_price = null;
+          p10.shipment_term = null;
+          p10.isPending = true;
+        }
+      }
+
+      if (key === 'in_progress') {
+        state.value = 'in_progress';
+        paymentState.value = 'not_required';
+      } else if (key === 'clarification') {
+        state.value = 'clarification';
+        paymentState.value = 'not_required';
+      } else if (key === 'offer_ready') {
+        state.value = 'offer_ready';
+        paymentState.value = 'awaiting_payment';
+      } else if (key === 'paid') {
+        state.value = 'closed';
+        paymentState.value = 'paid';
+      }
+    }
+
+    /* ---------- Загрузка данных из одного JSON ---------- */
+    onMounted(async () => {
+      try {
+        const res = await fetch('data/data.json');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        app.value = {
+          requestNumber: data.requestNumber,
+          requestDate: data.requestDate,
+          invoiceFile: data.invoiceFile,
+          buyer: data.buyer,
+          payer: data.payer,
+          manager: data.manager,
+        };
+
+        positions.value = data.positions.map(p => ({
+          position_id: p.position_id,
+          client_name: p.client_name,
+          quantity: p.quantity,
+          unit: p.unit,
+          supplier_name: p.supplier_name,
+          supplier_article: p.supplier_article,
+          offered: p.offered || '',
+          unit_price: p.unit_price,
+          shipment_term: p.shipment_term,
+          isPending: !p.offered || p.unit_price == null,
+        }));
+
+        applyDemo(demoKey.value);
+      } catch (e) {
+        console.error('Ошибка загрузки данных:', e);
+      }
+    });
+
+    /* ---------- Вычисляемые значения ---------- */
+    const pendingCount = computed(() => positions.value.filter(p => p.isPending).length);
+
+    const total = computed(() =>
+      positions.value
+        .filter(p => !p.isPending)
+        .reduce((sum, p) => sum + p.quantity * p.unit_price, 0)
+    );
+
+    const canDownloadInvoice = computed(() =>
+      (state.value === 'offer_ready' || state.value === 'closed') && pendingCount.value === 0
+    );
+
+    /* ---------- Метаданные статусов обработки ---------- */
+    const statusMeta = computed(() => {
+      switch (state.value) {
+        case 'received':
+          return {
+            label: 'Заявка получена', badgeClass: 'gray',
+            bannerClass: 'blue', icon: '📥',
+            headline: 'Заявка получена и зарегистрирована',
+            detail: 'Менеджер скоро приступит к подбору товаров.',
+          };
+        case 'in_progress':
+          return {
+            label: 'Подбираем товары', badgeClass: 'blue',
+            bannerClass: 'blue', icon: '🔎',
+            headline: 'Идёт подбор товаров у поставщиков',
+            detail: pendingCount.value > 0
+              ? `Оценено ${positions.value.length - pendingCount.value} из ${positions.value.length} позиций. По оставшейся позиции уточняем наличие и цену.`
+              : 'Все позиции оценены, формируем предложение.',
+          };
+        case 'clarification':
+          return {
+            label: 'Нужно уточнение', badgeClass: 'amber',
+            bannerClass: 'amber', icon: '❓',
+            headline: 'Требуется ваше уточнение',
+            detail: 'По позиции «Кислород технический» поставщик не подтвердил срок. Подтвердите, пожалуйста, что товар нужен, или предложите замену.',
+          };
+        case 'offer_ready':
+          return {
+            label: 'Предложение готово', badgeClass: 'green',
+            bannerClass: 'green', icon: '✅',
+            headline: 'Предложение сформировано — можно оплачивать',
+            detail: 'Все позиции оценены. Проверьте состав и скачайте счёт.',
+          };
+        case 'closed':
+          return {
+            label: 'Заявка закрыта', badgeClass: 'green',
+            bannerClass: 'green', icon: '🎉',
+            headline: 'Заявка закрыта',
+            detail: 'Оплата получена. Спасибо за заказ!',
+          };
+        default:
+          return { label: '—', badgeClass: 'gray', bannerClass: 'blue', icon: '•', headline: '', detail: '' };
+      }
+    });
+
+    /* ---------- Метаданные статуса оплаты ---------- */
+    const paymentMeta = computed(() => {
+      switch (paymentState.value) {
+        case 'not_required':
+          return { label: 'Оплата не требуется', badgeClass: 'gray' };
+        case 'awaiting_payment':
+          return { label: 'Ожидает оплаты', badgeClass: 'amber' };
+        case 'paid':
+          return { label: 'Оплачено', badgeClass: 'green' };
+        default:
+          return { label: '—', badgeClass: 'gray' };
+      }
+    });
+
+    /* ---------- Этапы прогресса ---------- */
+    const steps = computed(() => {
+      const order = ['received', 'in_progress', 'offer_ready', 'closed'];
+      const currentIdx = state.value === 'clarification'
+        ? order.indexOf('in_progress')
+        : order.indexOf(state.value);
+
+      const defs = [
+        { key: 'received',   title: 'Получена',    desc: 'Зарегистрирована в системе' },
+        { key: 'in_progress', title: 'Подбор',     desc: 'Подбираем товары поставщиков' },
+        { key: 'offer_ready', title: 'Предложение', desc: 'Счёт сформирован' },
+        { key: 'closed',     title: 'Закрыта',     desc: 'Оплачено, заявка завершена' },
+      ];
+
+      return defs.map((d, i) => {
+        let st = 'todo';
+        if (i < currentIdx) st = 'done';
+        else if (i === currentIdx) st = 'current';
+        if (state.value === 'closed') st = i < defs.length - 1 ? 'done' : 'current';
+        return { ...d, state: st };
+      });
+    });
+
+    /* ---------- Форматирование ---------- */
+    function formatMoney(n) {
+      if (n == null) return '—';
+      const hasFraction = Math.round(n * 100) % 100 !== 0;
+      const opts = hasFraction
+        ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+        : { minimumFractionDigits: 0, maximumFractionDigits: 0 };
+      return new Intl.NumberFormat('ru-RU', opts).format(n) + ' ₽';
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      return new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: 'long', year: 'numeric' }).format(d);
+    }
+
+    /* =========================================================================
+      ГЕНЕРАЦИЯ PDF-СЧЁТА (jsPDF, векторный текст)
+      -------------------------------------------------------------------------
+      Почему не html2pdf.js: html2canvas не снимает невидимые/вне-вьюпорта
+      элементы и капризен к flex-вёрстке — PDF выходил пустым.
+      jsPDF рисует текст и линии напрямую: чёткий векторный PDF, без canvas.
+      Кириллица: подключаем шрифт PT Sans (обычный и жирный) из CDN.
+      ========================================================================= */
+
+    /* Кэш БАЙТОВ шрифта (fetch дорогой — делаем один раз).
+       Регистрация в документе (addFileToVFS/addFont) — на КАЖДЫЙ новый doc,
+       иначе второй PDF в той же сессии останется без шрифта → кракозябры. */
+    let _fontBytes = null;
+
+    async function ensureCyrillicFont(doc) {
+      // 1) Загружаем байты один раз и кэшируем
+      if (!_fontBytes) {
+        const urls = {
+          regular: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/ptsans/PT_Sans-Web-Regular.ttf',
+          bold:    'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/ptsans/PT_Sans-Web-Bold.ttf',
+        };
+        const load = async (url) => {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('Не удалось загрузить шрифт: ' + url + ' (' + res.status + ')');
+          const buf = await res.arrayBuffer();
+          return new Uint8Array(buf);
+        };
+        _fontBytes = (async () => {
+          const [reg, bold] = await Promise.all([load(urls.regular), load(urls.bold)]);
+          return { reg, bold };
+        })();
+      }
+
+      // 2) Регистрируем шрифт в КОНКРЕТНОМ doc (каждый клик — новый doc)
+      const { reg, bold } = await _fontBytes;
+      doc.addFileToVFS('PTSans-Regular.ttf', bufToBase64(reg));
+      doc.addFont('PTSans-Regular.ttf', 'PTSans', 'normal');
+      doc.addFileToVFS('PTSans-Bold.ttf', bufToBase64(bold));
+      doc.addFont('PTSans-Bold.ttf', 'PTSans', 'bold');
+      doc.setFont('PTSans', 'normal');
+    }
+
+    function bufToBase64(u8) {
+      let s = '';
+      for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]);
+      return btoa(s);
+    }
+
+    /* Перенос длинного текста по ширине (в единицах jsPDF — мм).
+       Возвращает массив строк. */
+    function wrapText(doc, text, maxWidth) {
+      const words = String(text).split(' ');
+      const lines = [];
+      let cur = '';
+      for (const w of words) {
+        const test = cur ? cur + ' ' + w : w;
+        if (doc.getTextWidth(test) > maxWidth && cur) {
+          lines.push(cur);
+          cur = w;
+        } else {
+          cur = test;
+        }
+      }
+      if (cur) lines.push(cur);
+      return lines;
+    }
+
+    /* Рисуем счёт на странице doc. */
+    function renderInvoice(doc) {
+      const d = app.value;
+      const pageW = doc.internal.pageSize.getWidth();   // ~210 мм
+      const pageH = doc.internal.pageSize.getHeight();  // ~297 мм
+      const M = 12;                                      // поля
+      const contentW = pageW - M * 2;
+
+      doc.setFont('PTSans', 'bold');
+      doc.setFontSize(18);
+      doc.text('СЧЁТ НА ОПЛАТУ', M, 18);
+
+      doc.setFont('PTSans', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(100);
+      doc.text(`Заявка № ${d.requestNumber} от ${formatDate(d.requestDate)}`, M, 24);
+      // Дата формирования — текущая. Если нужно зафиксировать дату заявки,
+      // замените new Date().toISOString() на d.requestDate.
+      doc.text(`Сформирован: ${formatDate(new Date().toISOString())}`, pageW - M, 24, { align: 'right' });
+      doc.setTextColor(0);
+
+      let y = 32;
+
+      /* ---- Блоки реквизитов ---- */
+      const colW = contentW / 2 - 4;
+      const boxH = 42;
+
+      // Покупатель
+      doc.setDrawColor(220); doc.setLineWidth(0.2);
+      doc.rect(M, y, colW, boxH);
+      doc.setFont('PTSans', 'bold'); doc.setFontSize(8);
+      doc.setTextColor(120);
+      doc.text('ПОКУПАТЕЛЬ', M + 3, y + 6);
+      doc.setTextColor(0);
+      doc.setFontSize(9);
+      doc.text(wrapText(doc, d.buyer.name, colW - 6), M + 3, y + 12);
+      doc.setFont('PTSans', 'normal'); doc.setFontSize(8);
+      doc.text(`ИНН ${d.buyer.inn} / КПП ${d.buyer.kpp}`, M + 3, y + 18);
+      doc.text(wrapText(doc, d.buyer.address, colW - 6).slice(0, 2), M + 3, y + 23);
+      doc.text(`${d.buyer.contactPerson} · ${d.buyer.phone}`, M + 3, y + 34);
+      doc.text(d.buyer.email, M + 3, y + 39);
+
+      // Плательщик
+      const x2 = M + colW + 8;
+      doc.rect(x2, y, colW, boxH);
+      doc.setFont('PTSans', 'bold'); doc.setFontSize(8);
+      doc.setTextColor(120);
+      doc.text('ПЛАТЕЛЬЩИК', x2 + 3, y + 6);
+      doc.setTextColor(0);
+      doc.setFontSize(9);
+      doc.text(wrapText(doc, d.payer.name, colW - 6), x2 + 3, y + 12);
+      doc.setFont('PTSans', 'normal'); doc.setFontSize(8);
+      doc.text(`ИНН ${d.payer.inn} / КПП ${d.payer.kpp}`, x2 + 3, y + 18);
+      doc.text(wrapText(doc, d.payer.bank, colW - 6).slice(0, 1), x2 + 3, y + 23);
+      doc.text(`БИК ${d.payer.bik}`, x2 + 3, y + 28);
+      doc.text(`Р/с ${d.payer.account}`, x2 + 3, y + 33);
+      doc.text(`К/с ${d.payer.corrAccount}`, x2 + 3, y + 38);
+
+      y += boxH + 8;
+
+      /* ---- Таблица ---- */
+      const cols = [
+        { key: 'n',      label: '№',        w: 8,  align: 'left'  },
+        { key: 'name',   label: 'Товар',    w: 92, align: 'left'  },
+        { key: 'qty',    label: 'Кол-во',   w: 22, align: 'right' },
+        { key: 'price',  label: 'Цена',     w: 22, align: 'right' },
+        { key: 'sum',    label: 'Сумма',    w: 26, align: 'right' },
+        { key: 'term',   label: 'Отгрузка', w: 16, align: 'right' },
+      ];
+      // Подгоняем ширину под contentW
+      const totalW = cols.reduce((s, c) => s + c.w, 0);
+      const scale = contentW / totalW;
+      cols.forEach(c => c.w *= scale);
+
+      // Шапка таблицы
+      doc.setFillColor(245, 246, 248);
+      doc.rect(M, y - 5, contentW, 7, 'F');
+      doc.setFont('PTSans', 'bold'); doc.setFontSize(8); doc.setTextColor(100);
+      let cx = M;
+      for (const c of cols) {
+        const tx = c.align === 'right' ? cx + c.w - 2 : cx + 2;
+        doc.text(c.label, tx, y, { align: c.align === 'right' ? 'right' : 'left' });
+        cx += c.w;
+      }
+      doc.setTextColor(0);
+      y += 5;
+
+      // Строки
+      doc.setFont('PTSans', 'normal');
+      for (const p of positions.value) {
+        const lines = wrapText(
+          doc,
+          p.isPending ? `${p.client_name} (ожидает подбора — в счёт не включено)` : `${p.offered}`,
+          cols[1].w - 4
+        );
+        // Высота строки: текст + (артикул, если позиция оценена) + отступ.
+        // +5 — чтобы артикул не наезжал на разделитель следующей строки.
+        const extraForArticle = p.isPending ? 0 : 4.5;
+        const rowH = Math.max(9, lines.length * 3.8 + extraForArticle + 3);
+
+        // Разделитель
+        doc.setDrawColor(230); doc.setLineWidth(0.1);
+        doc.line(M, y + rowH - 2, M + contentW, y + rowH - 2);
+
+        cx = M;
+        // №
+        doc.setFontSize(8);
+        doc.text(String(p.position_id), cx + 2, y + 2); cx += cols[0].w;
+        // Название (несколько строк)
+        doc.setFontSize(8);
+        let ly = y + 2;
+        for (const ln of lines) { doc.text(ln, cx + 2, ly); ly += 3.8; }
+        // Артикул поставщика — на строку ниже, с отступом
+        if (!p.isPending) {
+          doc.setTextColor(120); doc.setFontSize(7);
+          doc.text(
+            `${p.supplier_name} · арт. ${p.supplier_article}`,
+            cx + 2,
+            ly + 0.5
+          );
+          doc.setTextColor(0);
+        }
+        cx += cols[1].w;
+        // Кол-во
+        doc.setFontSize(8);
+        doc.text(`${p.quantity} ${p.unit}`, cx + cols[2].w - 2, y + 2, { align: 'right' }); cx += cols[2].w;
+        // Цена
+        doc.text(p.isPending ? '—' : formatMoney(p.unit_price), cx + cols[3].w - 2, y + 2, { align: 'right' }); cx += cols[3].w;
+        // Сумма
+        doc.text(p.isPending ? '—' : formatMoney(p.quantity * p.unit_price), cx + cols[4].w - 2, y + 2, { align: 'right' }); cx += cols[4].w;
+        // Срок
+        doc.setTextColor(120);
+        doc.text(p.isPending || !p.shipment_term ? '—' : `через ${p.shipment_term} дн.`, cx + cols[5].w - 2, y + 2, { align: 'right' });
+        doc.setTextColor(0);
+
+        y += rowH;
+        // Если близко к низу страницы — новая
+        if (y > pageH - 30) {
+          doc.addPage();
+          y = 20;
+        }
+      }
+
+      /* ---- Итог ---- */
+      y += 4;
+      doc.setDrawColor(200); doc.setLineWidth(0.5);
+      doc.line(M, y - 4, M + contentW, y - 4);
+      doc.setFont('PTSans', 'normal'); doc.setFontSize(10); doc.setTextColor(100);
+      doc.text('Итого по оценённым позициям', M, y + 2);
+      doc.setFont('PTSans', 'bold'); doc.setFontSize(16); doc.setTextColor(0);
+      doc.text(formatMoney(total.value), pageW - M, y + 2, { align: 'right' });
+
+      /* ---- Подписи ---- */
+      y += 12;
+      doc.setFont('PTSans', 'normal'); doc.setFontSize(8); doc.setTextColor(120);
+      doc.text(`Менеджер: ${d.manager.name} · ${d.manager.phone} · ${d.manager.email}`, M, y);
+      doc.text('Прототип. Документ сформирован на клиенте по данным заявки; не является бухгалтерским документом.', M, y + 4);
+      doc.setTextColor(0);
+    }
+
+    /* Клик по кнопке «Скачать счёт»: jsPDF + PT Sans → скачать файл */
+    async function downloadInvoice() {
+      if (pdfBusy.value) return;
+      pdfBusy.value = true;
+      try {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          throw new Error('jsPDF не подключён — проверьте <script> в <head>');
+        }
+        const { jsPDF } = window.jspdf;
+
+        // Создаём документ (A4, портрет, мм). compress:true — меньше размер.
+        const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+
+        // Загружаем PT Sans (один раз за сессию) и рендерим счёт
+        await ensureCyrillicFont(doc);
+        doc.setFont('PTSans', 'normal');
+
+        renderInvoice(doc);
+
+        doc.save(`invoice-${app.value.requestNumber}.pdf`);
+      } catch (e) {
+        console.error('Ошибка генерации PDF:', e);
+        alert('Не удалось сформировать PDF: ' + e.message);
+      } finally {
+        pdfBusy.value = false;
+      }
+    }
+
+    return {
+      app, positions, state, paymentState, demoKey, demoStates,
+      applyDemo, pendingCount, total, canDownloadInvoice,
+      statusMeta, paymentMeta, steps,
+      formatMoney, formatDate,
+      pdfBusy, downloadInvoice,
+    };
+  }
+}).mount('#app');
+</script>
+
+</body>
+</html>

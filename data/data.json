@@ -1,0 +1,145 @@
+{
+  "requestNumber": "З-2024-0417",
+  "requestDate": "2024-04-17",
+  "invoiceFile": "invoice-demo.pdf",
+
+  "buyer": {
+    "name": "ООО «Ромашка-Строй»",
+    "inn": "7701234567",
+    "kpp": "770101001",
+    "ogrn": "1027700123456",
+    "address": "125009, г. Москва, ул. Тверская, д. 12, офис 305",
+    "contactPerson": "Иванова Мария Петровна",
+    "phone": "+7 (495) 123-45-67",
+    "email": "ivanova@romashka-stroy.ru"
+  },
+
+  "payer": {
+    "name": "ООО «Ромашка-Строй»",
+    "inn": "7701234567",
+    "kpp": "770101001",
+    "bank": "ПАО «Сбербанк», г. Москва",
+    "bik": "044525225",
+    "account": "40702810138120000001",
+    "corrAccount": "30101810400000000225"
+  },
+
+  "manager": {
+    "name": "Соколов Дмитрий Андреевич",
+    "phone": "+7 (495) 765-43-21",
+    "email": "sokolov@torgcompany.ru"
+  },
+
+  "positions": [
+    {
+      "position_id": 1,
+      "client_name": "Труба профильная 40x40x2, сталь 3, длина 6 м",
+      "quantity": 120,
+      "unit": "шт",
+      "supplier_name": "Профиль-Металл",
+      "supplier_article": "ПМ-4040-2",
+      "offered": "Труба профильная 40×40×2.0 мм, ст. 3сп, 6000 мм",
+      "unit_price": 500,
+      "shipment_term": 5
+    },
+    {
+      "position_id": 2,
+      "client_name": "Лист стальной горячекатаный 3 мм",
+      "quantity": 80,
+      "unit": "лист",
+      "supplier_name": "Профиль-Металл",
+      "supplier_article": "ПМ-ЛГК-3",
+      "offered": "Лист горячекатаный 3,0×1250×2500 мм, ст. 3сп",
+      "unit_price": 150,
+      "shipment_term": 5
+    },
+    {
+      "position_id": 3,
+      "client_name": "Уголок равнополочный 50x50x5",
+      "quantity": 200,
+      "unit": "м",
+      "supplier_name": "МеталлБаза",
+      "supplier_article": "МБ-УР-50505",
+      "offered": "Уголок 50×50×5,0 мм, ст. 3сп, длина 6 м",
+      "unit_price": 40,
+      "shipment_term": 7
+    },
+    {
+      "position_id": 4,
+      "client_name": "Швеллер 10П",
+      "quantity": 60,
+      "unit": "м",
+      "supplier_name": "МеталлБаза",
+      "supplier_article": "МБ-Ш10П",
+      "offered": "Швеллер 10П, ст. 3сп, длина 6 м",
+      "unit_price": 70,
+      "shipment_term": 7
+    },
+    {
+      "position_id": 5,
+      "client_name": "Электроды сварочные УОНИ-13/55, 3 мм",
+      "quantity": 50,
+      "unit": "кг",
+      "supplier_name": "СваркаПро",
+      "supplier_article": "СП-УОНИ-3",
+      "offered": "Электроды УОНИ-13/55, Ø3,0 мм (пачка 5 кг)",
+      "unit_price": 90,
+      "shipment_term": 3
+    },
+    {
+      "position_id": 6,
+      "client_name": "Круг стальной Ø12",
+      "quantity": 300,
+      "unit": "м",
+      "supplier_name": "Профиль-Металл",
+      "supplier_article": "ПМ-К12",
+      "offered": "Круг горячекатаный Ø12 мм, ст. 3сп, длина 6 м",
+      "unit_price": 10,
+      "shipment_term": 5
+    },
+    {
+      "position_id": 7,
+      "client_name": "Полоса стальная 40x4",
+      "quantity": 150,
+      "unit": "м",
+      "supplier_name": "МеталлБаза",
+      "supplier_article": "МБ-П40х4",
+      "offered": "Полоса 40×4, ст. 3сп, длина 6 м",
+      "unit_price": 20,
+      "shipment_term": 7
+    },
+    {
+      "position_id": 8,
+      "client_name": "Проволока сварочная 1,2 мм",
+      "quantity": 40,
+      "unit": "кг",
+      "supplier_name": "СваркаПро",
+      "supplier_article": "СП-ПР1.2",
+      "offered": "Проволока сварочная ER70S-6, Ø1,2 мм, катушка 15 кг",
+      "unit_price": 30,
+      "shipment_term": 4
+    },
+    {
+      "position_id": 9,
+      "client_name": "Сетка сварная 100x100x4",
+      "quantity": 30,
+      "unit": "лист",
+      "supplier_name": "МеталлБаза",
+      "supplier_article": "МБ-С100",
+      "offered": "Сетка сварная 100×100×4,0 мм, карта 2×3 м",
+      "unit_price": 1196.2,
+      "shipment_term": 10
+    },
+    {
+      "position_id": 10,
+      "client_name": "Кислород технический",
+      "quantity": 10,
+      "unit": "баллон",
+      "supplier_name": "ГазТех",
+      "supplier_article": "ГТ-О2-40",
+      "offered": "",
+      "unit_price": null,
+      "shipment_term": null
+    }
+  ]
+}
